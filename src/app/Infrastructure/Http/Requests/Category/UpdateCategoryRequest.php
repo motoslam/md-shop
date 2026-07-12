@@ -3,6 +3,7 @@
 namespace App\Infrastructure\Http\Requests\Category;
 
 use App\Application\DTO\Category\UpdateCategoryDto;
+use App\Infrastructure\Eloquent\CategoryModel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -94,6 +95,18 @@ class UpdateCategoryRequest extends FormRequest
                         'Необходимо передать хотя бы одно поле для обновления.'
                     );
                 }
+
+                if ($this->filled('parent_id')) {
+                    $categoryId = $this->getCategoryId();
+                    $newParentId = (int) $this->input('parent_id');
+
+                    if ($this->isRecurse($categoryId, $newParentId)) {
+                        $validator->errors()->add(
+                            'parent_id',
+                            'Категория не может быть родителем самой себя или своего потомка.'
+                        );
+                    }
+                }
             }
         ];
     }
@@ -101,5 +114,35 @@ class UpdateCategoryRequest extends FormRequest
     public function toDto(): UpdateCategoryDto
     {
         return UpdateCategoryDto::fromRequest($this);
+    }
+
+    private function isRecurse(int $categoryId, int $parentId): bool
+    {
+        if ($categoryId === $parentId) {
+            return true;
+        }
+
+        return $this->isDescendant($categoryId, $parentId);
+    }
+
+    private function isDescendant(int $categoryId, int $targetId): bool
+    {
+        $currentId = $targetId;
+
+        while ($currentId !== null) {
+            $category = CategoryModel::find($currentId);
+
+            if (!$category) {
+                return false;
+            }
+
+            if ($category->id === $categoryId) {
+                return true;
+            }
+
+            $currentId = $category->parent_id;
+        }
+
+        return false;
     }
 }
