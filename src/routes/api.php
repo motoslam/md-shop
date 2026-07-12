@@ -8,6 +8,6 @@ Route::prefix('categories')->group(function () {
     Route::post('/', [CategoryController::class, 'store']);
     Route::get('/tree', [CategoryController::class, 'tree']);
     Route::get('/{id}', [CategoryController::class, 'show']);
-    //Route::put('/{category}', [CategoryController::class, 'update']);
-    //Route::delete('/{category}', [CategoryController::class, 'destroy']);
+    Route::put('/{id}', [CategoryController::class, 'update']);
+    Route::delete('/{id}', [CategoryController::class, 'destroy']);
 });

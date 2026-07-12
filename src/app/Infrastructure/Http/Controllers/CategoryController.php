@@ -3,9 +3,12 @@
 namespace App\Infrastructure\Http\Controllers;
 
 use App\Application\Actions\CreateCategoryAction;
+use App\Application\Actions\UpdateCategoryAction;
 use App\Application\DTO\Category\CreateCategoryDto;
+use App\Application\DTO\Category\UpdateCategoryDto;
 use App\Domain\Repositories\CategoryRepositoryInterface;
 use App\Infrastructure\Http\Requests\Category\StoreCategoryRequest;
+use App\Infrastructure\Http\Requests\Category\UpdateCategoryRequest;
 use App\Infrastructure\Http\Resources\CategoryCollection;
 use App\Infrastructure\Http\Resources\CategoryResource;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +16,8 @@ use Illuminate\Http\JsonResponse;
 class CategoryController extends Controller
 {
     public function __construct(
-        private readonly CreateCategoryAction $createCategoryAction,
+        private readonly CreateCategoryAction        $createCategoryAction,
+        private readonly UpdateCategoryAction        $updateCategoryAction,
         private readonly CategoryRepositoryInterface $categoryRepository,
     )
     {
@@ -54,6 +58,20 @@ class CategoryController extends Controller
         $category = $this->createCategoryAction->execute($dto);
 
         return response()->json(new CategoryResource($category));
+    }
+
+    public function update(UpdateCategoryRequest $request, int $id): JsonResponse
+    {
+        $dto = $request->toDto();
+
+        $category = $this->updateCategoryAction->execute($id, $dto);
+
+        return response()->json(new CategoryResource($category));
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+
     }
 
 }

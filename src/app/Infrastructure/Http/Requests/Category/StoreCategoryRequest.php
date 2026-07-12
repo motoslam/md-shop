@@ -2,7 +2,6 @@
 
 namespace App\Infrastructure\Http\Requests\Category;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -17,28 +16,56 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                'min:2'
+            ],
             'slug' => [
                 'nullable',
                 'string',
                 'max:255',
-                $this->slugUniqueRule(),
+                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                $this->uniqueSlugRule(),
             ],
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'sort_order' => ['sometimes', 'integer'],
-            'is_active' => ['sometimes', 'boolean'],
+            'parent_id' => [
+                'nullable',
+                'integer',
+                'exists:categories,id'
+            ],
+            'sort_order' => [
+                'nullable',
+                'integer',
+                'min:0'
+            ],
+            'is_active' => [
+                'nullable',
+                'boolean'
+            ],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'name.required' => 'Название категории обязательное поле.',
-            'slug.unique' => 'Категория с таким slug уже существует на данном уровне.',
+            'name.required' => 'Название категории обязательно для заполнения.',
+            'name.min' => 'Название должно содержать минимум :min символа.',
+            'slug.unique' => 'Категория с таким URL уже существует на данном уровне.',
+            'slug.regex' => 'URL может содержать только строчные буквы, цифры и дефисы.',
+            'parent_id.exists' => 'Указанная родительская категория не найдена.',
+            'sort_order.min' => 'Порядок сортировки не может быть отрицательным.',
         ];
     }
 
-    private function slugUniqueRule(): Unique
+    protected function prepareForValidation(): void
+    {
+        if (!$this->has('is_active')) {
+            $this->merge(['is_active' => true]);
+        }
+    }
+
+    private function uniqueSlugRule(): Unique
     {
         $parentId = $this->input('parent_id');
 
